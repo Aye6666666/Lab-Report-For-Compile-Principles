@@ -1,0 +1,6 @@
+lex.yy.c
+*.tab.c
+*.tab.h
+*.output
+*.o
+*.exe
