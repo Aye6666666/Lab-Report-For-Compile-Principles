@@ -1,0 +1,5 @@
+int qty = 3 @ 2;
+item("Apple, 2.50, 3, 0.10);
+int 2abc = 5;
+float price = 1.5 # 2;
+int big = 99999999999999999999;

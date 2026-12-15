@@ -4,3 +4,4 @@ lex.yy.c
 *.output
 *.o
 *.exe
+lexer_test

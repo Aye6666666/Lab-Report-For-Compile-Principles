@@ -1,0 +1,21 @@
+// Shopping Bill program: all token types
+int qty = 3;
+float price = 2.50;
+float total = qty * price;
+
+item("Apple", 2.50, 3, 0.10);
+item("Milk", 4.20, qty, 0.0);
+tax(0.06);
+
+if (total >= 5.0 && qty != 0) {
+    total = total - 1.0;
+} else {
+    total = total + 0.5;
+}
+
+while (qty > 0 || !(qty == 0)) {
+    qty = qty - 1;
+}
+
+int rest = 10 % 3;
+print_bill();
