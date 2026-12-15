@@ -1,6 +1,6 @@
 # Symbol Table: How to Use It
 
-Stores every variable: name, type (int / float), declaration line, and value.
+Stores every variable: name, type (int = 64-bit `int64_t` / float = `double`), declaration line, and value.
 (A string type also exists in symtab but our language does not use it.)
 
 ## Setup
@@ -33,7 +33,7 @@ st_set_int("qty", 3);
 
 st_get_type("qty");                   /* TYPE_NONE = not declared */
 st_set_int("qty", 5);                 /* qty = 5;            */
-st_get_int("qty", &value);            /* read the value      */
+st_get_int("qty", &value);            /* read (int64_t value) */
 ```
 
 Also: `st_set_float`, `st_get_float`.

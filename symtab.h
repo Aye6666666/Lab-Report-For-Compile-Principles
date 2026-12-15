@@ -8,6 +8,7 @@
 #define SYMTAB_H
 
 #include <stdio.h>
+#include <stdint.h>
 
 #define MAX_SYMBOLS   200
 #define MAX_NAME_LEN  32
@@ -37,7 +38,7 @@ typedef struct {
     VarType type;
     int     declLine;       // line where it was declared 
     int     initialized;    // 1: already assignment
-    int     ival;           // value if TYPE_INT   
+    int64_t ival;           // value if TYPE_INT   
     double  fval;           // value if TYPE_FLOAT  
     char   *sval;           // value if TYPE_STRING 
 } Symbol;
@@ -55,12 +56,12 @@ VarType   st_get_type(const char *name);    // TYPE_NONE if not declared
 int       st_is_initialized(const char *name);
 
 // Assign values
-StStatus  st_set_int(const char *name, int value);
+StStatus  st_set_int(const char *name, int64_t value);
 StStatus  st_set_float(const char *name, double value);
 StStatus  st_set_string(const char *name, const char *value);
 
 // Read values
-StStatus  st_get_int(const char *name, int *out);
+StStatus  st_get_int(const char *name, int64_t *out);
 StStatus  st_get_float(const char *name, double *out);
 StStatus  st_get_string(const char *name, const char **out);
 

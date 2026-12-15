@@ -1,5 +1,6 @@
 #include <stdlib.h>
 #include <string.h>
+#include <inttypes.h>
 #include "symtab.h"
 
 static Symbol table[MAX_SYMBOLS];
@@ -101,7 +102,7 @@ static StStatus find_typed(const char *name, VarType expected, int *index)
     return ST_OK;
 }
 
-StStatus st_set_int(const char *name, int value)
+StStatus st_set_int(const char *name, int64_t value)
 {
     int i = st_lookup(name);
     if (i == -1)
@@ -152,7 +153,7 @@ static StStatus find_readable(const char *name, VarType expected, int *index)
     return ST_OK;
 }
 
-StStatus st_get_int(const char *name, int *out)
+StStatus st_get_int(const char *name, int64_t *out)
 {
     int i;
     StStatus r = find_readable(name, TYPE_INT, &i);
@@ -217,7 +218,7 @@ void st_print(FILE *out)
         if (!s->initialized)
             fprintf(out, "(unassigned)\n");
         else if (s->type == TYPE_INT)
-            fprintf(out, "%d\n", s->ival);
+            fprintf(out, "%" PRId64 "\n", s->ival);
         else if (s->type == TYPE_FLOAT)
             fprintf(out, "%.2f\n", s->fval);
         else
