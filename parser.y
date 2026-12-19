@@ -8,6 +8,8 @@ void yyerror(AstContext *ast, AstProgram *program, const char *message);
 }
 
 %code {
+static int syntax_failed;
+
 #define NEW_STMT(result, ...)                                      \
     do {                                                           \
         (result) = ast_new_stmt(ast, (AstStmt){__VA_ARGS__});       \
@@ -21,12 +23,15 @@ void yyerror(AstContext *ast, AstProgram *program, const char *message);
     } while (0)
 }
 
+%define parse.error detailed
+%define parse.lac full
 %define api.location.type {SourceSpan}
 /* Reduce the start rule only on EOF in the state that can shift statements. */
 %define lr.default-reduction consistent
 %locations
 %parse-param {AstContext *ast} {AstProgram *program}
 %initial-action {
+    syntax_failed = 0;
     @$ = (SourceSpan){1, 1, 1, 1};
     *program = (AstProgram){0};
 }
@@ -64,12 +69,17 @@ void yyerror(AstContext *ast, AstProgram *program, const char *message);
 %%
 
 program:
-    statements { *program = (AstProgram){ .span = @$, .statements = $1 }; }
+    statements
+    {
+        if (syntax_failed) YYABORT;
+        *program = (AstProgram){ .span = @$, .statements = $1 };
+    }
 ;
 
 statements:
     %empty               { $$ = (AstStmtList){0}; }
   | statements statement { $$ = ast_append_stmt($1, $2); }
+  | statements error ';' { $$ = $1; yyerrok; }
 ;
 
 statement:
@@ -248,6 +258,7 @@ void yyerror(AstContext *ast, AstProgram *program, const char *message)
 {
     (void)ast;
     (void)program;
+    syntax_failed = 1;
     if (yychar == YYEOF)
         fprintf(stderr, "At end of input: %s\n", message);
     else
