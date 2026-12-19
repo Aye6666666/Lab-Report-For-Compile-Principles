@@ -243,3 +243,14 @@ primary:
 ;
 
 %%
+
+void yyerror(AstContext *ast, AstProgram *program, const char *message)
+{
+    (void)ast;
+    (void)program;
+    if (yychar == YYEOF)
+        fprintf(stderr, "At end of input: %s\n", message);
+    else
+        fprintf(stderr, "Line %d, column %d: %s\n",
+                yylloc.first_line, yylloc.first_column, message);
+}
