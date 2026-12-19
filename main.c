@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "executor.h"
 #include "parser.tab.h"
 #include "semantic.h"
 #include "symtab.h"
@@ -13,13 +14,14 @@ int yylex_destroy(void);
 int main(int argc, char *argv[])
 {
     int show_ast = argc == 3 && strcmp(argv[1], "--ast") == 0;
-    if ((argc != 2 && !show_ast) ||
-        (argc == 2 && strcmp(argv[1], "--ast") == 0)) {
-        fprintf(stderr, "Usage: %s [--ast] <source file>\n", argv[0]);
+    int run = argc == 3 && strcmp(argv[1], "--run") == 0;
+    if ((argc != 2 && !show_ast && !run) ||
+        (argc == 2 && (strcmp(argv[1], "--ast") == 0 || strcmp(argv[1], "--run") == 0))) {
+        fprintf(stderr, "Usage: %s [--ast | --run] <source file>\n", argv[0]);
         return EXIT_FAILURE;
     }
 
-    const char *path = argv[show_ast ? 2 : 1];
+    const char *path = argv[argc - 1];
     FILE *input = fopen(path, "r");
     if (input == NULL) {
         perror(path);
@@ -39,8 +41,12 @@ int main(int argc, char *argv[])
             if (show_ast) {
                 ast_print(stdout, &program);
             }
-            puts("Analysis successful.");
-            status = EXIT_SUCCESS;
+            if (!run) {
+                puts("Analysis successful.");
+                status = EXIT_SUCCESS;
+            } else if (execute_program(&program) == 0) {
+                status = EXIT_SUCCESS;
+            }
         }
         st_free();
     }
