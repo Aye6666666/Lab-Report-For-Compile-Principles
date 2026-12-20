@@ -39,6 +39,9 @@ static const char *token_name(int token)
 
 int main(int argc, char *argv[])
 {
+    /* print immediately so tokens and error messages stay in order */
+    setvbuf(stdout, NULL, _IONBF, 0);
+
     if (argc < 2) {
         printf("Usage: %s <source file>\n", argv[0]);
         return 1;

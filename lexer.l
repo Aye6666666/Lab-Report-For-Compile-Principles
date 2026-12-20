@@ -31,10 +31,24 @@ static void update_location(void)
 
 #define YY_USER_ACTION update_location();
 
+/* Copy the first n characters of s into a new string.
+ * Used instead of strdup/strndup, which are not available on every compiler. */
+static char *copy_text(const char *s, size_t n)
+{
+    char *copy = malloc(n + 1);
+    if (copy == NULL) {
+        fprintf(stderr, "Out of memory\n");
+        exit(EXIT_FAILURE);
+    }
+    memcpy(copy, s, n);
+    copy[n] = '\0';
+    return copy;
+}
+
 static void lexical_error(const char *message)
 {
-    printf("Lexical error at line %d, column %d: %s '%s'\n",
-           yylloc.first_line, yylloc.first_column, message, yytext);
+    fprintf(stderr, "Lexical error at line %d, column %d: %s '%s'\n",
+            yylloc.first_line, yylloc.first_column, message, yytext);
     lex_error_count++;
 }
 %}
@@ -73,11 +87,11 @@ LETTER   [a-zA-Z_]
                             }
                         }
 
-{LETTER}({LETTER}|{DIGIT})*  { yylval.text = strdup(yytext); return IDENT; }
+{LETTER}({LETTER}|{DIGIT})*  { yylval.text = copy_text(yytext, yyleng); return IDENT; }
 
 \"[^\"\n]*\"            {
                             /* store the text without the surrounding quotes */
-                            yylval.text = strndup(yytext + 1, yyleng - 2);
+                            yylval.text = copy_text(yytext + 1, yyleng - 2);
                             return STRING_LIT;
                         }
 \"[^\"\n]*              { lexical_error("unterminated string"); }
