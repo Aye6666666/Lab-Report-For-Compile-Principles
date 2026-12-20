@@ -51,7 +51,90 @@ static int is_assignable(SemanticType target, SemanticType source)
            (target == SEM_FLOAT && source == SEM_INT);
 }
 
-static void report_error(SourceSpan span, const char *format, ...)
+static int evaluate_constant_number(const AstExpr *expr,
+                                    long double *value)
+{
+    long double left;
+    long double right;
+
+    if (!expr || !value)
+        return 0;
+
+    switch (expr->kind)
+    {
+    case AST_INT_LITERAL:
+        *value = (long double)expr->as.integer;
+        return 1;
+
+    case AST_FLOAT_LITERAL:
+        *value = (long double)expr->as.floating;
+        return 1;
+
+    case AST_UNARY:
+        if (!evaluate_constant_number(expr->as.unary.operand,
+                                      &left))
+        {
+            return 0;
+        }
+
+        switch (expr->as.unary.op)
+        {
+        case AST_OP_POS:
+            *value = left;
+            return 1;
+
+        case AST_OP_NEG:
+            *value = -left;
+            return 1;
+
+        default:
+            return 0;
+        }
+
+    case AST_BINARY:
+        if (!evaluate_constant_number(expr->as.binary.left,
+                                      &left) ||
+            !evaluate_constant_number(expr->as.binary.right,
+                                      &right))
+        {
+            return 0;
+        }
+
+        switch (expr->as.binary.op)
+        {
+        case AST_OP_ADD:
+            *value = left + right;
+            return 1;
+
+        case AST_OP_SUB:
+            *value = left - right;
+            return 1;
+
+        case AST_OP_MUL:
+            *value = left * right;
+            return 1;
+
+        case AST_OP_DIV:
+            if (right == 0.0L)
+                return 0;
+
+            *value = left / right;
+            return 1;
+
+        default:
+            return 0;
+        }
+
+    case AST_VAR_REF:
+        return 0;
+    }
+
+    return 0;
+}
+
+static void report_error(SourceSpan span,
+                         const char *format,
+                         ...)
 {
     va_list args;
 
@@ -91,7 +174,8 @@ static SemanticType check_expression(const AstExpr *expr)
 
     case AST_VAR_REF:
     {
-        const Symbol *symbol = st_get_symbol(expr->as.name);
+        const Symbol *symbol =
+            st_get_symbol(expr->as.name);
 
         if (!symbol)
         {
@@ -105,7 +189,8 @@ static SemanticType check_expression(const AstExpr *expr)
     }
 
     case AST_UNARY:
-        left = check_expression(expr->as.unary.operand);
+        left =
+            check_expression(expr->as.unary.operand);
 
         if (left == SEM_ERROR)
             return SEM_ERROR;
@@ -135,15 +220,22 @@ static SemanticType check_expression(const AstExpr *expr)
             return SEM_ERROR;
         }
 
-        report_error(expr->span, "unknown unary operator");
+        report_error(expr->span,
+                     "unknown unary operator");
         return SEM_ERROR;
 
     case AST_BINARY:
-        left = check_expression(expr->as.binary.left);
-        right = check_expression(expr->as.binary.right);
+        left =
+            check_expression(expr->as.binary.left);
 
-        if (left == SEM_ERROR || right == SEM_ERROR)
+        right =
+            check_expression(expr->as.binary.right);
+
+        if (left == SEM_ERROR ||
+            right == SEM_ERROR)
+        {
             return SEM_ERROR;
+        }
 
         switch (expr->as.binary.op)
         {
@@ -151,17 +243,22 @@ static SemanticType check_expression(const AstExpr *expr)
         case AST_OP_SUB:
         case AST_OP_MUL:
         case AST_OP_DIV:
-            if (is_numeric(left) && is_numeric(right))
+            if (is_numeric(left) &&
+                is_numeric(right))
             {
-                return left == SEM_FLOAT || right == SEM_FLOAT
+                return left == SEM_FLOAT ||
+                               right == SEM_FLOAT
                            ? SEM_FLOAT
                            : SEM_INT;
             }
             break;
 
         case AST_OP_MOD:
-            if (left == SEM_INT && right == SEM_INT)
+            if (left == SEM_INT &&
+                right == SEM_INT)
+            {
                 return SEM_INT;
+            }
 
             report_error(expr->span,
                          "operator '%%' requires int operands, got %s and %s",
@@ -173,20 +270,29 @@ static SemanticType check_expression(const AstExpr *expr)
         case AST_OP_LE:
         case AST_OP_GT:
         case AST_OP_GE:
-            if (is_numeric(left) && is_numeric(right))
+            if (is_numeric(left) &&
+                is_numeric(right))
+            {
                 return SEM_BOOL;
+            }
             break;
 
         case AST_OP_EQ:
         case AST_OP_NE:
-            if (is_numeric(left) && is_numeric(right))
+            if (is_numeric(left) &&
+                is_numeric(right))
+            {
                 return SEM_BOOL;
+            }
             break;
 
         case AST_OP_AND:
         case AST_OP_OR:
-            if (left == SEM_BOOL && right == SEM_BOOL)
+            if (left == SEM_BOOL &&
+                right == SEM_BOOL)
+            {
                 return SEM_BOOL;
+            }
 
             report_error(expr->span,
                          "logical operator requires bool operands, got %s and %s",
@@ -195,7 +301,8 @@ static SemanticType check_expression(const AstExpr *expr)
             return SEM_ERROR;
 
         default:
-            report_error(expr->span, "unknown binary operator");
+            report_error(expr->span,
+                         "unknown binary operator");
             return SEM_ERROR;
         }
 
@@ -206,7 +313,8 @@ static SemanticType check_expression(const AstExpr *expr)
         return SEM_ERROR;
     }
 
-    report_error(expr->span, "unknown expression kind");
+    report_error(expr->span,
+                 "unknown expression kind");
     return SEM_ERROR;
 }
 
@@ -232,6 +340,7 @@ static void check_statement(const AstStmt *stmt)
     SemanticType value_type;
     SemanticType target_type;
     StStatus status;
+    long double constant_value;
 
     if (!stmt)
         return;
@@ -239,14 +348,20 @@ static void check_statement(const AstStmt *stmt)
     switch (stmt->kind)
     {
     case AST_DECL:
-        value_type = check_expression(stmt->as.decl.value);
+        value_type =
+            check_expression(stmt->as.decl.value);
 
-        target_type = var_type_to_semantic_type(
-            ast_type_to_var_type(stmt->as.decl.type));
+        target_type =
+            var_type_to_semantic_type(
+                ast_type_to_var_type(
+                    stmt->as.decl.type));
 
-        status = st_insert(stmt->as.decl.name,
-                           ast_type_to_var_type(stmt->as.decl.type),
-                           stmt->span.first_line);
+        status =
+            st_insert(
+                stmt->as.decl.name,
+                ast_type_to_var_type(
+                    stmt->as.decl.type),
+                stmt->span.first_line);
 
         if (status == ST_DUPLICATE)
         {
@@ -268,20 +383,23 @@ static void check_statement(const AstStmt *stmt)
         }
 
         if (value_type != SEM_ERROR &&
-            !is_assignable(target_type, value_type))
+            !is_assignable(target_type,
+                           value_type))
         {
-            report_error(stmt->as.decl.value->span,
-                         "cannot initialize %s variable '%s' with %s value",
-                         type_name(target_type),
-                         stmt->as.decl.name,
-                         type_name(value_type));
+            report_error(
+                stmt->as.decl.value->span,
+                "cannot initialize %s variable '%s' with %s value",
+                type_name(target_type),
+                stmt->as.decl.name,
+                type_name(value_type));
         }
         break;
 
     case AST_ASSIGN:
     {
         const Symbol *symbol =
-            st_get_symbol(stmt->as.assign.name);
+            st_get_symbol(
+                stmt->as.assign.name);
 
         if (!symbol)
         {
@@ -290,19 +408,26 @@ static void check_statement(const AstStmt *stmt)
                          stmt->as.assign.name);
         }
 
-        value_type = check_expression(stmt->as.assign.value);
+        value_type =
+            check_expression(
+                stmt->as.assign.value);
 
-        if (symbol && value_type != SEM_ERROR)
+        if (symbol &&
+            value_type != SEM_ERROR)
         {
-            target_type = var_type_to_semantic_type(symbol->type);
+            target_type =
+                var_type_to_semantic_type(
+                    symbol->type);
 
-            if (!is_assignable(target_type, value_type))
+            if (!is_assignable(target_type,
+                               value_type))
             {
-                report_error(stmt->as.assign.value->span,
-                             "cannot assign %s to %s variable '%s'",
-                             type_name(value_type),
-                             type_name(target_type),
-                             stmt->as.assign.name);
+                report_error(
+                    stmt->as.assign.value->span,
+                    "cannot assign %s to %s variable '%s'",
+                    type_name(value_type),
+                    type_name(target_type),
+                    stmt->as.assign.name);
             }
         }
         break;
@@ -310,70 +435,134 @@ static void check_statement(const AstStmt *stmt)
 
     case AST_IF:
         value_type =
-            check_expression(stmt->as.if_stmt.condition);
+            check_expression(
+                stmt->as.if_stmt.condition);
 
-        if (value_type != SEM_ERROR && value_type != SEM_BOOL)
+        if (value_type != SEM_ERROR &&
+            value_type != SEM_BOOL)
         {
-            report_error(stmt->as.if_stmt.condition->span,
-                         "if condition must be bool, got %s",
-                         type_name(value_type));
+            report_error(
+                stmt->as.if_stmt.condition->span,
+                "if condition must be bool, got %s",
+                type_name(value_type));
         }
 
-        check_block(stmt->as.if_stmt.then_block);
-        check_block(stmt->as.if_stmt.else_block);
+        check_block(
+            stmt->as.if_stmt.then_block);
+
+        check_block(
+            stmt->as.if_stmt.else_block);
         break;
 
     case AST_WHILE:
         value_type =
-            check_expression(stmt->as.while_stmt.condition);
+            check_expression(
+                stmt->as.while_stmt.condition);
 
-        if (value_type != SEM_ERROR && value_type != SEM_BOOL)
+        if (value_type != SEM_ERROR &&
+            value_type != SEM_BOOL)
         {
-            report_error(stmt->as.while_stmt.condition->span,
-                         "while condition must be bool, got %s",
-                         type_name(value_type));
+            report_error(
+                stmt->as.while_stmt.condition->span,
+                "while condition must be bool, got %s",
+                type_name(value_type));
         }
 
-        check_block(stmt->as.while_stmt.body);
+        check_block(
+            stmt->as.while_stmt.body);
         break;
 
     case AST_ITEM:
         value_type =
-            check_expression(stmt->as.item.price);
+            check_expression(
+                stmt->as.item.price);
 
-        if (value_type != SEM_ERROR && !is_numeric(value_type))
+        if (value_type != SEM_ERROR &&
+            !is_numeric(value_type))
         {
-            report_error(stmt->as.item.price->span,
-                         "item price must be numeric");
+            report_error(
+                stmt->as.item.price->span,
+                "item price must be numeric");
+        }
+        else if (value_type != SEM_ERROR &&
+                 evaluate_constant_number(
+                     stmt->as.item.price,
+                     &constant_value) &&
+                 constant_value < 0.0L)
+        {
+            report_error(
+                stmt->as.item.price->span,
+                "item price cannot be negative");
         }
 
         value_type =
-            check_expression(stmt->as.item.quantity);
+            check_expression(
+                stmt->as.item.quantity);
 
-        if (value_type != SEM_ERROR && value_type != SEM_INT)
+        if (value_type != SEM_ERROR &&
+            value_type != SEM_INT)
         {
-            report_error(stmt->as.item.quantity->span,
-                         "item quantity must be int");
+            report_error(
+                stmt->as.item.quantity->span,
+                "item quantity must be int");
+        }
+        else if (value_type == SEM_INT &&
+                 evaluate_constant_number(
+                     stmt->as.item.quantity,
+                     &constant_value) &&
+                 constant_value <= 0.0L)
+        {
+            report_error(
+                stmt->as.item.quantity->span,
+                "item quantity must be greater than zero");
         }
 
         value_type =
-            check_expression(stmt->as.item.discount);
+            check_expression(
+                stmt->as.item.discount);
 
-        if (value_type != SEM_ERROR && !is_numeric(value_type))
+        if (value_type != SEM_ERROR &&
+            !is_numeric(value_type))
         {
-            report_error(stmt->as.item.discount->span,
-                         "item discount must be numeric");
+            report_error(
+                stmt->as.item.discount->span,
+                "item discount must be numeric");
+        }
+        else if (value_type != SEM_ERROR &&
+                 evaluate_constant_number(
+                     stmt->as.item.discount,
+                     &constant_value) &&
+                 (constant_value < 0.0L ||
+                  constant_value > 1.0L))
+        {
+            report_error(
+                stmt->as.item.discount->span,
+                "item discount must be between 0 and 1");
         }
         break;
 
     case AST_TAX:
         value_type =
-            check_expression(stmt->as.tax_rate);
+            check_expression(
+                stmt->as.tax_rate);
 
-        if (value_type != SEM_ERROR && !is_numeric(value_type))
+        if (value_type != SEM_ERROR &&
+            !is_numeric(value_type))
         {
-            report_error(stmt->as.tax_rate->span,
-                         "tax rate must be numeric");
+            report_error(
+                stmt->as.tax_rate->span,
+                "tax rate must be numeric");
+        }
+        else if (value_type != SEM_ERROR &&
+                 evaluate_constant_number(
+                     stmt->as.tax_rate,
+                     &constant_value) &&
+                 (constant_value < 0.0L ||
+                  constant_value > 1.0L))
+        {
+            report_error(
+                stmt->as.tax_rate->span,
+                "tax rate must be between 0 and 1");
         }
         break;
 
@@ -388,7 +577,8 @@ int semantic_analyze(const AstProgram *program)
     st_init();
 
     if (program)
-        check_statement_list(program->statements);
+        check_statement_list(
+            program->statements);
 
     return errors;
 }
