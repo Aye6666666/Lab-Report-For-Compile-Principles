@@ -116,8 +116,16 @@ $results = foreach ($testCase in $testCases) {
     $inputPath = Join-Path $caseDirectory ($testCase.Id + ".txt")
     [System.IO.File]::WriteAllText($inputPath, $testCase.Input + [Environment]::NewLine, $utf8WithoutBom)
 
-    $outputLines = @(& $lexerExecutable $inputPath 2>&1 | ForEach-Object { $_.ToString() })
-    $processExitCode = $LASTEXITCODE
+    # Merge the two streams before Windows PowerShell 5.1 can turn expected
+    # diagnostics into terminating errors or reorder them relative to tokens.
+    Push-Location -LiteralPath $buildDirectory
+    try {
+        $outputLines = & cmd.exe /d /c ".\lexer_test.exe cases\$($testCase.Id).txt 2>&1"
+        $processExitCode = $LASTEXITCODE
+    }
+    finally {
+        Pop-Location
+    }
     $actualOutput = $outputLines -join [Environment]::NewLine
     $countMatch = [regex]::Match($actualOutput, 'Lexical analysis finished: (\d+) error\(s\) found\.')
     $actualErrors = if ($countMatch.Success) { [int]$countMatch.Groups[1].Value } else { $null }

@@ -12,7 +12,6 @@ $projectRoot = Split-Path -Parent $PSScriptRoot
 $caseDirectory = Join-Path $PSScriptRoot "full\cases"
 $compiler = Join-Path $projectRoot "compiler.exe"
 $buildDirectory = Join-Path $env:PUBLIC "Documents\ShoppingBillBuild\compiler"
-$captureDirectory = Join-Path $env:PUBLIC "Documents\ShoppingBillBuild\captures"
 $utf8WithoutBom = New-Object System.Text.UTF8Encoding($false)
 
 function Resolve-Tool {
@@ -99,7 +98,6 @@ if (-not (Test-Path -LiteralPath $compiler -PathType Leaf)) {
 }
 
 New-Item -ItemType Directory -Force -Path $ReportDirectory | Out-Null
-New-Item -ItemType Directory -Force -Path $captureDirectory | Out-Null
 
 # T05-T08 expose the branch or loop result as the billed quantity.
 function Get-AppleBillPattern {
@@ -148,24 +146,19 @@ $testCases = @(
 
 $results = foreach ($testCase in $testCases) {
     $sourcePath = Join-Path $caseDirectory $testCase.File
-    $stdoutPath = Join-Path $captureDirectory ($testCase.Id + ".stdout.txt")
-    $stderrPath = Join-Path $captureDirectory ($testCase.Id + ".stderr.txt")
+    $compilerArgs = @($sourcePath)
+    if ($testCase.Ast) { $compilerArgs = @("--ast", $sourcePath) }
+    # Keep compiler diagnostics without PowerShell 5.1's NativeCommandError metadata.
     $savedErrorActionPreference = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
     try {
-        if ($testCase.Ast) {
-            & $compiler "--ast" $sourcePath 1> $stdoutPath 2> $stderrPath
-        } else {
-            & $compiler $sourcePath 1> $stdoutPath 2> $stderrPath
-        }
+        $outputLines = & $compiler @compilerArgs 2>&1 | ForEach-Object { $_.ToString() }
         $actualExit = $LASTEXITCODE
     }
     finally {
         $ErrorActionPreference = $savedErrorActionPreference
     }
-    $stdoutText = if (Test-Path -LiteralPath $stdoutPath) { Get-Content -Raw -LiteralPath $stdoutPath } else { "" }
-    $stderrText = if (Test-Path -LiteralPath $stderrPath) { Get-Content -Raw -LiteralPath $stderrPath } else { "" }
-    $actualOutput = ($stdoutText + [Environment]::NewLine + $stderrText).Trim()
+    $actualOutput = ($outputLines -join [Environment]::NewLine).Trim()
     $messageMatched = $actualOutput -match $testCase.Pattern
     $passed = ($actualExit -eq $testCase.Exit) -and $messageMatched
 
