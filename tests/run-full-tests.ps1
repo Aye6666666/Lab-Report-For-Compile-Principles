@@ -101,15 +101,30 @@ if (-not (Test-Path -LiteralPath $compiler -PathType Leaf)) {
 New-Item -ItemType Directory -Force -Path $ReportDirectory | Out-Null
 New-Item -ItemType Directory -Force -Path $captureDirectory | Out-Null
 
+# T05-T08 expose the branch or loop result as the billed quantity.
+function Get-AppleBillPattern {
+    param([int]$Qty, [string]$Amount)
+
+    $lines = @(
+        "Shopping bill"
+        "Apple | unit 2.5 | qty $Qty | discount 0% | line $Amount"
+        "Subtotal: $Amount"
+        "Tax (0%): 0.00"
+        "Total: $Amount"
+        "Analysis and execution successful."
+    )
+    return '\A' + (($lines | ForEach-Object { [regex]::Escape($_) }) -join '\r?\n') + '\z'
+}
+
 $testCases = @(
     [pscustomobject]@{ Id="T01"; Name="Integer declaration"; File="T01-valid-int-declaration.txt"; Category="Valid"; Ast=$false; Exit=0; Pattern="Analysis and execution successful\."; Expected="Valid integer declaration is analysed and executed"; Handling="No error" }
     [pscustomobject]@{ Id="T02"; Name="Float declaration"; File="T02-valid-float-declaration.txt"; Category="Valid"; Ast=$false; Exit=0; Pattern="Analysis and execution successful\."; Expected="Valid float declaration is analysed and executed"; Handling="No error" }
     [pscustomobject]@{ Id="T03"; Name="Complex expression precedence"; File="T03-valid-complex-expression.txt"; Category="Valid/AST"; Ast=$true; Exit=0; Pattern='\(- \(\* \(\+ \(int 3\) \(int 2\)\) \(float 1\.5\)\) \(/ \(float 4\) \(int 2\)\)\)'; Expected="AST proves parentheses, multiplication/division, then subtraction precedence"; Handling="No error; AST inspected" }
     [pscustomobject]@{ Id="T04"; Name="Bill calculation"; File="T04-valid-bill-statements.txt"; Category="Valid/Execution"; Ast=$false; Exit=0; Pattern="Total: 7\.16"; Expected="Execute item, 10% discount and 6% tax; print total 7.16"; Handling="No error; monetary result checked" }
-    [pscustomobject]@{ Id="T05"; Name="If/else execution"; File="T05-valid-if-else.txt"; Category="Valid/Execution"; Ast=$false; Exit=0; Pattern="Analysis and execution successful\."; Expected="Valid if/else is analysed and executed"; Handling="No error" }
-    [pscustomobject]@{ Id="T06"; Name="While execution"; File="T06-valid-while.txt"; Category="Valid/Execution"; Ast=$false; Exit=0; Pattern="Analysis and execution successful\."; Expected="Valid while loop terminates successfully"; Handling="No error" }
-    [pscustomobject]@{ Id="T07"; Name="Nested conditional execution"; File="T07-valid-nested-if.txt"; Category="Valid/Execution"; Ast=$false; Exit=0; Pattern="Analysis and execution successful\."; Expected="Nested if statements are analysed and executed"; Handling="No error" }
-    [pscustomobject]@{ Id="T08"; Name="Nested loop execution"; File="T08-valid-nested-loop.txt"; Category="Valid/Execution"; Ast=$false; Exit=0; Pattern="Analysis and execution successful\."; Expected="Nested while loops terminate successfully"; Handling="No error" }
+    [pscustomobject]@{ Id="T05"; Name="If/else execution"; File="T05-valid-if-else.txt"; Category="Valid/Execution"; Ast=$false; Exit=0; Pattern=(Get-AppleBillPattern 2 "5.00"); Expected="First if reduces qty to 2, then else selects 0% discount. Total 5.00"; Handling="No error; quantity and discount checked on bill" }
+    [pscustomobject]@{ Id="T06"; Name="While execution"; File="T06-valid-while.txt"; Category="Valid/Execution"; Ast=$false; Exit=0; Pattern=(Get-AppleBillPattern 3 "7.50"); Expected="Three iterations add one apple each. Qty 3, total 7.50"; Handling="No error; loop count checked on bill" }
+    [pscustomobject]@{ Id="T07"; Name="Nested conditional execution"; File="T07-valid-nested-if.txt"; Category="Valid/Execution"; Ast=$false; Exit=0; Pattern=(Get-AppleBillPattern 2 "5.00"); Expected="Both conditions hold, reducing qty from 3 to 2. Total 5.00"; Handling="No error; nested assignment checked on bill" }
+    [pscustomobject]@{ Id="T08"; Name="Nested loop execution"; File="T08-valid-nested-loop.txt"; Category="Valid/Execution"; Ast=$false; Exit=0; Pattern=(Get-AppleBillPattern 4 "10.00"); Expected="Two outer iterations with two inner iterations each. Qty 4, total 10.00"; Handling="No error; cumulative inner loop count checked on bill" }
     [pscustomobject]@{ Id="T09"; Name="Invalid character"; File="T09-lex-invalid-character.txt"; Category="Lexical error"; Ast=$false; Exit=1; Pattern="Lexical error.*invalid character.*@"; Expected="Reject invalid @ character"; Handling="Reports line, column and offending character" }
     [pscustomobject]@{ Id="T10"; Name="Unterminated string"; File="T10-lex-unterminated-string.txt"; Category="Lexical error"; Ast=$false; Exit=1; Pattern="Lexical error.*unterminated string"; Expected="Reject unterminated string"; Handling="Reports line, column and token text" }
     [pscustomobject]@{ Id="T11"; Name="Invalid identifier"; File="T11-lex-invalid-identifier.txt"; Category="Lexical error"; Ast=$false; Exit=1; Pattern="Lexical error.*invalid identifier.*2abc"; Expected="Reject identifier beginning with a digit"; Handling="Reports line, column and invalid identifier" }

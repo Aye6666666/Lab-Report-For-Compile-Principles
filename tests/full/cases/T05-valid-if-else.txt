@@ -4,3 +4,10 @@ if (qty > 0) {
 } else {
     qty = 0;
 }
+
+if (qty >= 3) {
+    item("Apple", 2.50, qty, 0.10);
+} else {
+    item("Apple", 2.50, qty, 0.0);
+}
+print_bill();

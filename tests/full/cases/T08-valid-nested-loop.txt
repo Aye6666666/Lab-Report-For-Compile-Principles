@@ -1,8 +1,13 @@
 int qty = 2;
-int rest = 2;
+int rest = 0;
+int total = 0;
 while (qty > 0) {
+    rest = 2;
     while (rest > 0) {
+        total = total + 1;
         rest = rest - 1;
     }
     qty = qty - 1;
 }
+item("Apple", 2.50, total, 0.0);
+print_bill();

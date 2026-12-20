@@ -5,3 +5,5 @@ if (qty > 0) {
         qty = qty - 1;
     }
 }
+item("Apple", price, qty, 0.0);
+print_bill();
