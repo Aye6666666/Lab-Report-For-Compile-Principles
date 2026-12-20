@@ -1,0 +1,2 @@
+float price = -2.50;
+item("Apple", price, 3, 0.10);

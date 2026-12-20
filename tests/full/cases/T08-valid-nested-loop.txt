@@ -1,0 +1,8 @@
+int qty = 2;
+int rest = 2;
+while (qty > 0) {
+    while (rest > 0) {
+        rest = rest - 1;
+    }
+    qty = qty - 1;
+}

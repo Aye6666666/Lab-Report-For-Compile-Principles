@@ -1,0 +1,4 @@
+int qty = 3;
+while (qty > 0) {
+    qty = qty - 1;
+}

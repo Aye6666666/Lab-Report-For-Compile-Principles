@@ -1,0 +1,4 @@
+int qty = 3;
+if (qty > 0 {
+    qty = 1;
+}
