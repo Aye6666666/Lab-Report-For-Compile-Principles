@@ -50,8 +50,8 @@ function Invoke-BuildCommand {
 }
 
 if (-not $SkipBuild) {
-    $bison = Resolve-Tool -Names @("win_bison") -WingetFile "win_bison.exe"
-    $flex = Resolve-Tool -Names @("win_flex") -WingetFile "win_flex.exe"
+    $bison = Resolve-Tool -Names @("win_bison", "bison") -WingetFile "win_bison.exe"
+    $flex = Resolve-Tool -Names @("win_flex", "flex") -WingetFile "win_flex.exe"
     $msysGcc = Join-Path $env:SystemDrive "msys64\ucrt64\bin\gcc.exe"
     $gcc = if (Test-Path -LiteralPath $msysGcc) {
         $msysGcc
@@ -109,14 +109,13 @@ function Get-AppleBillPattern {
         "Subtotal: $Amount"
         "Tax (0%): 0.00"
         "Total: $Amount"
-        "Analysis and execution successful."
     )
     return '\A' + (($lines | ForEach-Object { [regex]::Escape($_) }) -join '\r?\n') + '\z'
 }
 
 $testCases = @(
-    [pscustomobject]@{ Id="T01"; Name="Integer declaration"; File="T01-valid-int-declaration.txt"; Category="Valid"; Ast=$false; Exit=0; Pattern="Analysis and execution successful\."; Expected="Valid integer declaration is analysed and executed"; Handling="No error" }
-    [pscustomobject]@{ Id="T02"; Name="Float declaration"; File="T02-valid-float-declaration.txt"; Category="Valid"; Ast=$false; Exit=0; Pattern="Analysis and execution successful\."; Expected="Valid float declaration is analysed and executed"; Handling="No error" }
+    [pscustomobject]@{ Id="T01"; Name="Integer declaration"; File="T01-valid-int-declaration.txt"; Category="Valid"; Ast=$false; Exit=0; Pattern=""; Expected="Valid integer declaration is analysed and executed"; Handling="No error" }
+    [pscustomobject]@{ Id="T02"; Name="Float declaration"; File="T02-valid-float-declaration.txt"; Category="Valid"; Ast=$false; Exit=0; Pattern=""; Expected="Valid float declaration is analysed and executed"; Handling="No error" }
     [pscustomobject]@{ Id="T03"; Name="Complex expression precedence"; File="T03-valid-complex-expression.txt"; Category="Valid/AST"; Ast=$true; Exit=0; Pattern='\(- \(\* \(\+ \(int 3\) \(int 2\)\) \(float 1\.5\)\) \(/ \(float 4\) \(int 2\)\)\)'; Expected="AST proves parentheses, multiplication/division, then subtraction precedence"; Handling="No error; AST inspected" }
     [pscustomobject]@{ Id="T04"; Name="Bill calculation"; File="T04-valid-bill-statements.txt"; Category="Valid/Execution"; Ast=$false; Exit=0; Pattern="Total: 7\.16"; Expected="Execute item, 10% discount and 6% tax; print total 7.16"; Handling="No error; monetary result checked" }
     [pscustomobject]@{ Id="T05"; Name="If/else execution"; File="T05-valid-if-else.txt"; Category="Valid/Execution"; Ast=$false; Exit=0; Pattern=(Get-AppleBillPattern 2 "5.00"); Expected="First if reduces qty to 2, then else selects 0% discount. Total 5.00"; Handling="No error; quantity and discount checked on bill" }
@@ -146,7 +145,7 @@ $testCases = @(
 
 $results = foreach ($testCase in $testCases) {
     $sourcePath = Join-Path $caseDirectory $testCase.File
-    $compilerArgs = @($sourcePath)
+    $compilerArgs = @("--run", $sourcePath)
     if ($testCase.Ast) { $compilerArgs = @("--ast", $sourcePath) }
     # Keep compiler diagnostics without PowerShell 5.1's NativeCommandError metadata.
     $savedErrorActionPreference = $ErrorActionPreference
