@@ -10,9 +10,9 @@ The pre-built `compiler.exe` runs directly in PowerShell, with no tools installe
 
 ## Usage
 
-    .\compiler.exe program.txt          analyse only
-    .\compiler.exe --ast program.txt    analyse and print the syntax tree
-    .\compiler.exe --run program.txt    analyse and execute (prints the bill)
+    .\compiler.exe tests\full\cases\T04-valid-bill-statements.txt          analyse only
+    .\compiler.exe --ast tests\full\cases\T04-valid-bill-statements.txt    analyse and print the syntax tree
+    .\compiler.exe --run tests\full\cases\T04-valid-bill-statements.txt    analyse and execute (prints the bill)
 
 ## Building from source
 
