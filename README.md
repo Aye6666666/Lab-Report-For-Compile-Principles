@@ -36,6 +36,7 @@ The 27 test programs are in `tests\full\cases`. Results are written to `tests\re
 ## Source files
 
 | File | Purpose |
+|---|---|
 | `lexer.l` | Lexical analyser (Flex) |
 | `parser.y` | Syntax analyser and AST construction (Bison) |
 | `ast.c`, `ast.h` | Abstract syntax tree |
